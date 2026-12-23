@@ -1,0 +1,13 @@
+[package]
+name = "agentcache-client"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+agentcache-core = { path = "../agentcache-core" }
+agentcache-protocol = { path = "../agentcache-protocol" }
+serde.workspace = true
+serde_json.workspace = true
+base64.workspace = true
