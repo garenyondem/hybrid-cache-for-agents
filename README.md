@@ -116,3 +116,7 @@ npm --prefix clients/ts run test:built
 ```
 
 Set `AGENTCACHE_BIN` to the absolute binary path to include live-daemon tests in the client suites.
+
+## License
+
+[MIT](LICENSE)
