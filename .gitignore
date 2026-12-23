@@ -1,0 +1,95 @@
+# ---------------------------------------------------------------------------
+# Security: AgentCache runtime state, discovery tokens, encryption keys, secrets
+# ---------------------------------------------------------------------------
+
+# Daemon discovery file contains the generated admin bearer token.
+daemon.json
+daemon.lock
+daemon-mode.json
+daemon-auto.log
+
+# Default/local daemon homes and cache stores.
+.agentcache/
+.agentcache-*/
+agentcache-home/
+**/cache/blobs/
+**/cache/quarantine/
+cache.db
+cache.db-*
+cache.lock
+
+# Local environment and secret material.
+.env
+.env.*
+!.env.example
+!.env.sample
+*.pem
+*.key
+*.p12
+*.pfx
+*.keyring
+.npmrc
+
+# Daemon --config files contain principal tokens and encryption keys.
+# Root-local configs and *.local.json overrides are ignored by default.
+# Commit non-secret templates only as config.example.json / .env.example.
+/config.json
+/config.*.json
+!/config.example.json
+!/config.sample.json
+*.local.json
+agentcache.config.json
+agentcache.config.*.json
+secrets.json
+secrets.*.json
+
+# ---------------------------------------------------------------------------
+# Build outputs and release artifacts (built by Cargo/npm/CI, never committed)
+# Note: Cargo.lock and clients/ts/package-lock.json ARE intentionally tracked.
+# ---------------------------------------------------------------------------
+
+/target/
+**/target/
+dist/
+build/
+**/*.rs.bk
+*.profraw
+
+# Archives/packages produced by release or package workflows.
+agentcache-*.tar.gz
+agentcache-*.zip
+*.tgz
+*.whl
+
+# Node / TypeScript build state and generated files.
+node_modules/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Python bytecode, packaging metadata, virtualenvs, and tool caches.
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+pip-wheel-metadata/
+.venv/
+venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# Coverage, logs, temp files, and OS/editor files.
+.coverage
+.coverage.*
+coverage/
+htmlcov/
+*.log
+*.tmp
+/tmp/
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/

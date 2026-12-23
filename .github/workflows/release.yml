@@ -1,0 +1,157 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build ${{ matrix.artifact }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            artifact: agentcache-linux-x86_64
+            archive: tar.gz
+            binary: agentcache
+          - os: ubuntu-22.04
+            target: aarch64-unknown-linux-gnu
+            artifact: agentcache-linux-aarch64
+            archive: tar.gz
+            binary: agentcache
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            artifact: agentcache-macos-arm64
+            archive: tar.gz
+            binary: agentcache
+          - os: macos-latest
+            target: x86_64-apple-darwin
+            artifact: agentcache-macos-x86_64
+            archive: tar.gz
+            binary: agentcache
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            artifact: agentcache-windows-x86_64
+            archive: zip
+            binary: agentcache.exe
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Install Linux arm64 cross compiler
+        if: matrix.target == 'aarch64-unknown-linux-gnu'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y gcc-aarch64-linux-gnu
+          {
+            echo "CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc"
+            echo "CC_aarch64_unknown_linux_gnu=aarch64-linux-gnu-gcc"
+            echo "AR_aarch64_unknown_linux_gnu=aarch64-linux-gnu-ar"
+          } >> "$GITHUB_ENV"
+
+      - name: Build release binary
+        shell: bash
+        run: cargo build --release --locked -p agentcache-cli --target "${{ matrix.target }}"
+
+      - name: Package (Unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+          ARTIFACT: ${{ matrix.artifact }}
+          BINARY: ${{ matrix.binary }}
+          ARCHIVE: ${{ matrix.archive }}
+        run: |
+          set -euo pipefail
+          mkdir -p "dist/${ARTIFACT}"
+          cp "target/${TARGET}/release/${BINARY}" "dist/${ARTIFACT}/${BINARY}"
+          cp README.md "dist/${ARTIFACT}/README.md"
+          if [ -f LICENSE ]; then cp LICENSE "dist/${ARTIFACT}/LICENSE"; fi
+          tar -C dist -czf "dist/${ARTIFACT}.${ARCHIVE}" "${ARTIFACT}"
+          rm -rf "dist/${ARTIFACT}"
+
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          TARGET: ${{ matrix.target }}
+          ARTIFACT: ${{ matrix.artifact }}
+          BINARY: ${{ matrix.binary }}
+        run: |
+          New-Item -ItemType Directory -Force -Path "dist/$env:ARTIFACT" | Out-Null
+          Copy-Item "target/$env:TARGET/release/$env:BINARY" "dist/$env:ARTIFACT/$env:BINARY"
+          Copy-Item "README.md" "dist/$env:ARTIFACT/README.md"
+          if (Test-Path "LICENSE") { Copy-Item "LICENSE" "dist/$env:ARTIFACT/LICENSE" }
+          Compress-Archive -Path "dist/$env:ARTIFACT" -DestinationPath "dist/$env:ARTIFACT.zip" -Force
+          Remove-Item -Recurse -Force "dist/$env:ARTIFACT"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: dist/${{ matrix.artifact }}.${{ matrix.archive }}
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub release
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: agentcache-*
+          path: dist
+          merge-multiple: true
+
+      - name: Generate SHA-256 checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum agentcache-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create or update GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          prerelease=()
+          if [[ "${TAG}" == *-* ]]; then
+            prerelease=(--prerelease)
+          fi
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" dist/* --clobber
+          else
+            gh release create "${TAG}" dist/* \
+              --verify-tag \
+              --title "${TAG}" \
+              --generate-notes \
+              "${prerelease[@]}"
+          fi

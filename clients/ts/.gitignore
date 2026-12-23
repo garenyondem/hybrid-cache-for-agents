@@ -1,0 +1,11 @@
+# Generated build output (built by `npm run build` / `prepack`).
+dist/
+node_modules/
+
+# Build metadata and local package archives.
+*.tsbuildinfo
+*.tgz
+
+# Logs and token-bearing local registry config.
+npm-debug.log*
+.npmrc
