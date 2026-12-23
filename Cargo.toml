@@ -1,0 +1,24 @@
+[workspace]
+resolver = "2"
+members = ["crates/agentcache-core", "crates/agentcache-disk", "crates/agentcache-protocol", "crates/agentcache-client", "crates/agentcache-daemon", "crates/agentcache-mcp", "crates/agentcache-cli"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+rust-version = "1.89"
+authors = ["AgentCache contributors"]
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_jcs = "1"
+sha2 = "0.11"
+hex = "0.4"
+base64 = "0.23"
+getrandom = "0.4"
+chacha20poly1305 = "0.11"
+rusqlite = { version = "0.44", default-features = false, features = ["bundled"] }
+axum = "0.8"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal", "sync", "time"] }
+clap = { version = "4", features = ["derive"] }

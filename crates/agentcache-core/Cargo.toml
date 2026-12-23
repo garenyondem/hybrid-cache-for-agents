@@ -1,0 +1,16 @@
+[package]
+name = "agentcache-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+description = "Core types, keying, policy, L1 memory cache, single-flight, and HybridCache for AgentCache"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+serde_jcs.workspace = true
+sha2.workspace = true
+hex.workspace = true
+getrandom.workspace = true
